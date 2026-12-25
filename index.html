@@ -1,1 +1,232 @@
 
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f7a52">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <title>ထွန်စက် / ရိတ်စက် စာရင်းကိုင်</title>
+  <style>
+    :root {
+      --bg: #f3f6f4; --card: #ffffff; --text: #16201a; --muted: #5c6b62;
+      --primary: #0f7a52; --primary-dark: #09583b; --danger: #c62828;
+      --warn: #b26a00; --warn-bg: #fff4e0; --ok-bg: #e6f4ee; --err-bg: #fdecea;
+      --border: #dce5df;
+    }
+    body.dark {
+      --bg: #0f1713; --card: #18231d; --text: #edf3ef; --muted: #9eb0a5;
+      --primary: #189a69; --primary-dark: #10734e; --border: #2a3b32;
+      --ok-bg: #143326; --warn-bg: #3b2d12; --err-bg: #3a1919;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding-bottom: 84px; }
+    .topbar { position: sticky; top: 0; z-index: 10; background: var(--card); border-bottom: 1px solid var(--border); padding: 10px 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    select, input, textarea, button { font-family: inherit; font-size: 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); }
+    select, input, textarea { padding: 9px 11px; width: 100%; }
+    .topbar select { width: auto; flex: 1; min-width: 120px; }
+    .btn { background: var(--primary); color: #fff; border: none; padding: 10px 12px; font-weight: 700; cursor: pointer; width: 100%; }
+    .btn:hover { background: var(--primary-dark); }
+    .btn.outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .btn.danger { background: var(--err-bg); color: var(--danger); border: 1px solid rgba(198,40,40,.25); }
+    .btn.sm { padding: 6px 10px; font-size: 12px; width: auto; }
+    .wrap { max-width: 740px; margin: 12px auto; padding: 0 12px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stat-label { font-size: 12px; color: var(--muted); }
+    .stat-val { font-size: 17px; font-weight: 800; margin-top: 3px; }
+    .pos { color: var(--primary); } .neg { color: var(--danger); }
+    label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; font-weight: 700; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .pill.ok { background: var(--ok-bg); color: var(--primary); }
+    .pill.due { background: var(--err-bg); color: var(--danger); }
+    .pill.warn { background: var(--warn-bg); color: var(--warn); }
+    .alarm-box { border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--border); }
+    .alarm-box.due { background: var(--err-bg); border-color: rgba(198,40,40,.35); }
+    .alarm-box.warn { background: var(--warn-bg); border-color: rgba(178,106,0,.35); }
+    .thumb { width: 100%; max-height: 220px; object-fit: cover; border-radius: 10px; margin-top: 8px; border: 1px solid var(--border); }
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .tab-btn { padding: 9px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-weight: 700; cursor: pointer; }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .total-box { background: var(--ok-bg); color: var(--primary); padding: 11px; border-radius: 10px; text-align: center; font-weight: 800; margin: 12px 0; }
+    .pay-log { font-size: 12px; background: var(--bg); border-radius: 8px; padding: 7px 10px; margin-top: 6px; }
+    .install-bar { background: var(--ok-bg); border: 1px solid var(--primary); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; display: none; }
+    .app-icon-preview { width: 56px; height: 56px; border-radius: 14px; border: 1px solid var(--border); }
+    .nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr); z-index: 20; }
+    .nav button { border: none; border-radius: 0; background: transparent; padding: 9px 2px; font-size: 11px; color: var(--muted); cursor: pointer; }
+    .nav button.active { color: var(--primary); font-weight: 800; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+<div class="topbar">
+  <select id="filterMachine" onchange="renderAll()"></select>
+  <select id="filterYear" onchange="renderAll()"></select>
+  <button class="btn sm" id="installBtnTop" style="display:none;" onclick="triggerInstall()">Install App</button>
+</div>
+<div class="wrap">
+  <div class="install-bar" id="installBanner">
+    <div class="row">
+      <div class="row" style="gap:10px;">
+        <img class="app-icon-preview" id="bannerIcon" alt="App Icon">
+        <div><strong>ထွန်စက် / ရိတ်စက် စာရင်းကိုင်</strong><div class="stat-label">ဖုန်း Home Screen ပေါ်မှာ App အနေနဲ့ တင်သုံးနိုင်ပါတယ်</div></div>
+      </div>
+      <button class="btn sm" onclick="triggerInstall()">Install</button>
+    </div>
+  </div>
+
+  <section id="view-home">
+    <div id="homeAlarms"></div>
+    <div class="card">
+      <div class="grid2">
+        <div><div class="stat-label">ရပြီး ဝင်ငွေ</div><div class="stat-val pos" id="sumPaid">0 ကျပ်</div></div>
+        <div><div class="stat-label">ဆီ/ပြင်ဆင်စရိတ်</div><div class="stat-val neg" id="sumExp">0 ကျပ်</div></div>
+        <div><div class="stat-label">စက်သမား ထုတ်ပြီးငွေ</div><div class="stat-val neg" id="sumPayout">0 ကျပ်</div></div>
+        <div><div class="stat-label">လက်ကျန် အသားတင်အမြတ်</div><div class="stat-val" id="sumProfit">0 ကျပ်</div></div>
+      </div>
+      <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);" class="row">
+        <span class="stat-label">ရရန်ကျန် အကြွေးစုစုပေါင်း</span><strong class="neg" id="sumDue">0 ကျပ်</strong>
+      </div>
+    </div>
+    <div class="grid3" style="margin-bottom:12px;">
+      <button class="btn" onclick="openForm('job')">+ အလုပ်မှတ်</button>
+      <button class="btn outline" onclick="openForm('payout')">+ စက်သမားထုတ်</button>
+      <button class="btn outline" onclick="openForm('exp')">+ ဆီ/စရိတ်</button>
+    </div>
+
+    <div class="card hidden" id="form-job">
+      <h3 style="margin:0 0 8px;">အလုပ်သစ် မှတ်မည်</h3>
+      <div class="grid2">
+        <div><label>ရက်စွဲ</label><input type="date" id="jobDate"></div>
+        <div><label>စက်</label><select id="jobMachine"></select></div>
+      </div>
+      <div class="grid2">
+        <div><label>လယ်သမား / ပိုင်ရှင်</label><input type="text" id="jobCustomer" placeholder="ဥပမာ - မောင်ဖြူ"></div>
+        <div><label>ဖုန်းနံပါတ်</label><input type="text" id="jobPhone"></div>
+      </div>
+      <div class="grid3">
+        <div><label>အမျိုးအစား</label><select id="jobType" onchange="syncRate()"><option value="7pan">၇ ဗန်း</option><option value="rota">ရိုတာ</option><option value="18pan">၁၈ ဗန်း</option><option value="harvest">ရိတ်သိမ်း</option></select></div>
+        <div><label>ယူနစ်</label><select id="jobUnit" onchange="calcJob()"><option value="acre">ဧက</option><option value="hour">နာရီ</option></select></div>
+        <div><label>ပမာဏ</label><input type="number" step="0.01" id="jobQty" oninput="calcJob()"></div>
+      </div>
+      <div class="grid3">
+        <div><label>နှုန်းထား (ကျပ်)</label><input type="number" id="jobRate" oninput="calcJob()"></div>
+        <div><label>ပေးပြီးငွေ (ကျပ်)</label><input type="number" id="jobPaid" oninput="calcJob()"></div>
+        <div><label>GPS ဧကပုံ</label><input type="file" id="jobPhoto" accept="image/*"></div>
+      </div>
+      <label>မှတ်ချက်</label><input type="text" id="jobNote">
+      <div class="total-box" id="jobPreview">ကျသင့်: 0 ကျပ် | ပေးပြီး: 0 ကျပ် | ကျန်: 0 ကျပ်</div>
+      <div class="grid2"><button class="btn" onclick="saveJob()">သိမ်းမည်</button><button class="btn outline" onclick="closeForms()">ပိတ်မည်</button></div>
+    </div>
+
+    <div class="card hidden" id="form-payout">
+      <h3 style="margin:0 0 8px;">စက်သမား ထုတ်ငွေ</h3>
+      <div class="grid2"><div><label>ရက်စွဲ</label><input type="date" id="payDate"></div><div><label>စက်</label><select id="payMachine"></select></div></div>
+      <div class="grid2"><div><label>စက်သမား နာမည်</label><input type="text" id="payDriver"></div><div><label>ထုတ်ငွေ (ကျပ်)</label><input type="number" id="payAmount"></div></div>
+      <label>မှတ်ချက်</label><input type="text" id="payNote">
+      <div class="grid2" style="margin-top:10px;"><button class="btn" onclick="savePayout()">သိမ်းမည်</button><button class="btn outline" onclick="closeForms()">ပိတ်မည်</button></div>
+    </div>
+
+    <div class="card hidden" id="form-exp">
+      <h3 style="margin:0 0 8px;">ဆီ / ပြင်ဆင်စရိတ်</h3>
+      <div class="grid2"><div><label>ရက်စွဲ</label><input type="date" id="expDate"></div><div><label>စက်</label><select id="expMachine"></select></div></div>
+      <div class="grid2"><div><label>အမျိုးအစား</label><select id="expType"><option>ဒီဇယ်ဆီဖိုး</option><option>အင်ဂျင်ဝိုင်</option><option>ပြင်ဆင်စရိတ်</option><option>အခြား</option></select></div><div><label>ငွေပမာဏ (ကျပ်)</label><input type="number" id="expAmount"></div></div>
+      <label>မှတ်ချက်</label><input type="text" id="expNote">
+      <div class="grid2" style="margin-top:10px;"><button class="btn" onclick="saveExpense()">သိမ်းမည်</button><button class="btn outline" onclick="closeForms()">ပိတ်မည်</button></div>
+    </div>
+  </section>
+
+  <section id="view-records" class="hidden">
+    <div class="tabs"><button class="tab-btn active" id="tab-jobs" onclick="setRecTab('jobs')">အလုပ်</button><button class="tab-btn" id="tab-payouts" onclick="setRecTab('payouts')">စက်သမားထုတ်</button><button class="tab-btn" id="tab-exp" onclick="setRecTab('exp')">ဆီ/စရိတ်</button></div>
+    <div id="recordsList"></div>
+  </section>
+
+  <section id="view-customers" class="hidden">
+    <div class="tabs" style="grid-template-columns:1fr 1fr;"><button class="tab-btn active" id="sub-cust" onclick="setPartyTab('cust')">လယ်သမား စာရင်း</button><button class="tab-btn" id="sub-drivers" onclick="setPartyTab('drivers')">စက်သမား ဖြတ်ရှင်း</button></div>
+    <div id="party-cust"><div class="card"><input type="text" id="custSearch" oninput="renderCustomers()" placeholder="🔍 လယ်သမားနာမည် ရိုက်ရှာပါ"></div><div id="customersList"></div></div>
+    <div id="party-drivers" class="hidden"><div id="driverSettlementList"></div></div>
+  </section>
+
+  <section id="view-service" class="hidden">
+    <div class="card">
+      <h3 style="margin:0 0 8px;">စက်နာရီ & ပစ္စည်းလဲ Alarm</h3>
+      <div class="grid2"><div><label>စက်</label><select id="svcMachine" onchange="renderService()"></select></div><div><label>လက်ရှိ စက်နာရီ</label><div class="row"><input type="number" step="0.1" id="curHoursInput"><button class="btn sm" onclick="updateMachineHours()">သိမ်း</button></div></div></div>
+      <div class="grid2"><div><label>ပစ္စည်း</label><input type="text" id="svcPart" placeholder="Engine Oil / Belt"></div><div><label>လဲသည့်ရက်</label><input type="date" id="svcDate"></div></div>
+      <div class="grid3"><div><label>လဲစဉ် နာရီ</label><input type="number" step="0.1" id="svcAtHr"></div><div><label>Interval (hr)</label><input type="number" step="0.1" id="svcInterval"></div><div><label>သတိပေးစောင့်</label><input type="number" step="0.1" id="svcWarnBefore" value="25"></div></div>
+      <button class="btn" style="margin-top:10px;" onclick="addServiceLog()">+ Service Alarm ထည့်မည်</button>
+    </div>
+    <div id="serviceList"></div>
+  </section>
+
+  <section id="view-settings" class="hidden">
+    <div class="card">
+      <div class="row" style="gap:12px;"><img class="app-icon-preview" id="settingsIcon" alt="Icon"><div><strong>App Icon (ထွန်စက် / ရိတ်စက်)</strong><div class="stat-label" id="pwaStatus">PWA Status စစ်နေသည်...</div></div></div>
+      <div class="grid2" style="margin-top:10px;"><button class="btn outline" onclick="downloadIcon(192)">Icon 192px Download</button><button class="btn outline" onclick="downloadIcon(512)">Icon 512px Download</button></div>
+    </div>
+    <div class="card">
+      <h3 style="margin:0 0 8px;">စက်များ & နှုန်းထား</h3>
+      <div class="row"><input type="text" id="newMachine" placeholder="Kubota DC-70G PRO-MM"><button class="btn sm" onclick="addMachine()">ထည့်</button></div>
+      <div id="machineChips" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;"></div>
+      <div class="grid2" style="margin-top:10px;"><div><label>၇ ဗန်း</label><input type="number" id="r7pan" onchange="saveRates()"></div><div><label>ရိုတာ</label><input type="number" id="rRota" onchange="saveRates()"></div><div><label>၁၈ ဗန်း</label><input type="number" id="r18pan" onchange="saveRates()"></div><div><label>ရိတ်သိမ်း</label><input type="number" id="rHarvest" onchange="saveRates()"></div></div>
+    </div>
+    <div class="card"><h3 style="margin:0 0 8px;">စက်သမား တစ်ဖြတ်ရှင်း နှုန်း</h3><div id="driverRatesBox"></div></div>
+    <div class="card">
+      <label>Theme</label><div class="grid2"><button class="btn outline" onclick="setDark(false)">Light</button><button class="btn outline" onclick="setDark(true)">Dark</button></div>
+      <label>Backup / Restore</label><div class="grid2"><button class="btn outline" onclick="exportBackup()">JSON Export</button><label class="btn outline" style="text-align:center;margin:0;cursor:pointer;">JSON Import <input type="file" accept=".json" style="display:none;" onchange="importBackup(this.files[0])"></label></div>
+    </div>
+  </section>
+</div>
+<nav class="nav"><button class="active" onclick="nav('home',this)">🏠 ပင်မ</button><button onclick="nav('records',this)">📋 မှတ်တမ်း</button><button onclick="nav('customers',this)">👥 ရှင်းတမ်း</button><button onclick="nav('service',this)">🔔 Alarm</button><button onclick="nav('settings',this)">⚙️ ဆက်တင်</button></nav>
+
+<script>
+const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0f7a52"/><stop offset="100%" stop-color="#06472f"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#g)"/><circle cx="420" cy="108" r="34" fill="#f5b700" opacity=".9"/><path d="M78 338h356v26H78z" fill="#e6f4ee" opacity=".25"/><path d="M110 278h168l38-74h98l22 52v58H110z" fill="#f59e0b"/><path d="M298 220h74l14 34h-88z" fill="#d9f99d"/><rect x="68" y="294" width="64" height="22" rx="6" fill="#fef08a"/><circle cx="152" cy="348" r="56" fill="#16201a" stroke="#e6f4ee" stroke-width="10"/><circle cx="152" cy="348" r="22" fill="#f59e0b"/><circle cx="358" cy="356" r="42" fill="#16201a" stroke="#e6f4ee" stroke-width="9"/><circle cx="358" cy="356" r="16" fill="#e6f4ee"/></svg>`;
+function makeIconDataURL(size){const c=document.createElement('canvas');c.width=size;c.height=size;const x=c.getContext('2d'),img=new Image(),b=new Blob([ICON_SVG],{type:'image/svg+xml'}),u=URL.createObjectURL(b);return new Promise(r=>{img.onload=()=>{x.drawImage(img,0,0,size,size);URL.revokeObjectURL(u);r(c.toDataURL('image/png'));};img.src=u;});}
+function downloadIcon(size){makeIconDataURL(size).then(u=>{const a=document.createElement('a');a.href=u;a.download=`icon-${size}.png`;a.click();});}
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;document.getElementById('installBanner').style.display='block';document.getElementById('installBtnTop').style.display='inline-block';});
+async function triggerInstall(){if(!deferredPrompt){alert('Chrome မှာ ⋮ → Add to Home screen (သို့) Safari မှာ Share → Add to Home Screen ကို နှိပ်ပါ။');return;}deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;document.getElementById('installBanner').style.display='none';document.getElementById('installBtnTop').style.display='none';}
+const KEY='tractor_mgr_v4';
+const seed={machines:['Kubota DC-70 Pro','Kubota DC-70G PRO-MM','Kubota M7040','Yanmar EF393T'],years:['2026','2025'],rates:{'7pan':50000,rota:60000,'18pan':45000,harvest:90000},driverRates:{'Kubota DC-70 Pro':{acre:12000,hour:15000},'Kubota DC-70G PRO-MM':{acre:12000,hour:15000},'Kubota M7040':{acre:8000,hour:10000},'Yanmar EF393T':{acre:8000,hour:10000}},machineHours:{'Kubota DC-70 Pro':0,'Kubota DC-70G PRO-MM':0,'Kubota M7040':0,'Yanmar EF393T':0},dark:false,jobs:[],payouts:[],expenses:[],services:[]};
+let db=JSON.parse(localStorage.getItem(KEY))||seed;
+let recTab='jobs';
+const fmt=n=>Number(n||0).toLocaleString()+' ကျပ်';
+const save=()=>localStorage.setItem(KEY,JSON.stringify(db));
+async function init(){const icon192=await makeIconDataURL(192);document.getElementById('bannerIcon').src=icon192;document.getElementById('settingsIcon').src=icon192;if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').then(()=>document.getElementById('pwaStatus').textContent='PWA Offline Ready (HTTPS)').catch(()=>document.getElementById('pwaStatus').textContent='SW Register မအောင်မြင်ပါ');else document.getElementById('pwaStatus').textContent='HTTPS Website ပေါ်တင်မှ Install အပြည့်အစုံရမည်';document.body.classList.toggle('dark',!!db.dark);const today=new Date().toISOString().slice(0,10);['jobDate','payDate','expDate','svcDate'].forEach(id=>document.getElementById(id).value=today);document.getElementById('r7pan').value=db.rates['7pan'];document.getElementById('rRota').value=db.rates.rota;document.getElementById('r18pan').value=db.rates['18pan'];document.getElementById('rHarvest').value=db.rates.harvest;syncRate();renderAll();}
+function nav(v,b){['home','records','customers','service','settings'].forEach(x=>document.getElementById('view-'+x).classList.toggle('hidden',x!==v));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x===b));renderAll();}
+function setPartyTab(t){document.getElementById('sub-cust').classList.toggle('active',t==='cust');document.getElementById('sub-drivers').classList.toggle('active',t==='drivers');document.getElementById('party-cust').classList.toggle('hidden',t!=='cust');document.getElementById('party-drivers').classList.toggle('hidden',t!=='drivers');}
+function openForm(t){closeForms();document.getElementById('form-'+t).classList.remove('hidden');}
+function closeForms(){['job','payout','exp'].forEach(t=>document.getElementById('form-'+t).classList.add('hidden'));}
+function setRecTab(t){recTab=t;['jobs','payouts','exp'].forEach(x=>document.getElementById('tab-'+x).classList.toggle('active',x===t));renderRecords();}
+function syncRate(){document.getElementById('jobRate').value=db.rates[document.getElementById('jobType').value]||50000;calcJob();}
+function calcJob(){const q=parseFloat(document.getElementById('jobQty').value)||0,r=parseFloat(document.getElementById('jobRate').value)||0,total=q*r,paid=Math.min(total,Math.max(0,parseFloat(document.getElementById('jobPaid').value)||0));document.getElementById('jobPreview').textContent=`ကျသင့်: ${fmt(total)} | ပေးပြီး: ${fmt(paid)} | ကျန်: ${fmt(Math.max(0,total-paid))}`;}
+function compressImage(file,maxW=900,q=.72){return new Promise(r=>{if(!file)return r('');const fr=new FileReader();fr.onload=e=>{const img=new Image();img.onload=()=>{const s=Math.min(1,maxW/img.width),c=document.createElement('canvas');c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',q));};img.src=e.target.result;};fr.readAsDataURL(file);});}
+async function saveJob(){const customer=document.getElementById('jobCustomer').value.trim(),qty=parseFloat(document.getElementById('jobQty').value)||0,rate=parseFloat(document.getElementById('jobRate').value)||0;if(!customer||qty<=0)return alert('လယ်သမားနာမည်နဲ့ ပမာဏ ထည့်ပါ');const date=document.getElementById('jobDate').value||new Date().toISOString().slice(0,10),total=qty*rate,paid=Math.min(total,Math.max(0,parseFloat(document.getElementById('jobPaid').value)||0)),photo=await compressImage(document.getElementById('jobPhoto').files[0]);db.jobs.unshift({id:Date.now(),date,year:date.slice(0,4),machine:document.getElementById('jobMachine').value,customer,phone:document.getElementById('jobPhone').value.trim(),type:document.getElementById('jobType').value,unit:document.getElementById('jobUnit').value,qty,rate,total,paid,payments:paid>0?[{date,amount:paid}]:[],note:document.getElementById('jobNote').value.trim(),photo});save();closeForms();['jobCustomer','jobPhone','jobQty','jobPaid','jobNote','jobPhoto'].forEach(id=>document.getElementById(id).value='');renderAll();}
+function savePayout(){const driver=document.getElementById('payDriver').value.trim(),amount=parseFloat(document.getElementById('payAmount').value)||0;if(!driver||amount<=0)return alert('စက်သမားနာမည်နဲ့ ထုတ်ငွေ ထည့်ပါ');const date=document.getElementById('payDate').value||new Date().toISOString().slice(0,10);db.payouts.unshift({id:Date.now(),date,year:date.slice(0,4),machine:document.getElementById('payMachine').value,driver,amount,note:document.getElementById('payNote').value.trim()});save();closeForms();['payDriver','payAmount','payNote'].forEach(id=>document.getElementById(id).value='');renderAll();}
+function saveExpense(){const amount=parseFloat(document.getElementById('expAmount').value)||0;if(amount<=0)return alert('ငွေပမာဏ ထည့်ပါ');const date=document.getElementById('expDate').value||new Date().toISOString().slice(0,10);db.expenses.unshift({id:Date.now(),date,year:date.slice(0,4),machine:document.getElementById('expMachine').value,type:document.getElementById('expType').value,amount,note:document.getElementById('expNote').value.trim()});save();closeForms();['expAmount','expNote'].forEach(id=>document.getElementById(id).value='');renderAll();}
+function getFiltered(){const m=document.getElementById('filterMachine').value,y=document.getElementById('filterYear').value,f=a=>a.filter(x=>(m==='ALL'||x.machine===m)&&(y==='ALL'||x.year===y));return{jobs:f(db.jobs),payouts:f(db.payouts),expenses:f(db.expenses)};}
+function getAlarms(mF='ALL'){const out=[];db.services.forEach(s=>{if(mF!=='ALL'&&s.machine!==mF)return;const cur=Number(db.machineHours[s.machine]||0),nextDue=Number(s.atHr)+Number(s.interval),left=nextDue-cur;if(left<=0)out.push({...s,cur,nextDue,left,level:'due'});else if(left<=Number(s.warnBefore||25))out.push({...s,cur,nextDue,left,level:'warn'});});return out;}
+function renderSelects(){const fM=document.getElementById('filterMachine'),fY=document.getElementById('filterYear'),pm=fM.value||'ALL',py=fY.value||'ALL';fM.innerHTML='<option value="ALL">စက်အားလုံး</option>'+db.machines.map(m=>`<option>${m}</option>`).join('');fY.innerHTML='<option value="ALL">ခုနှစ်အားလုံး</option>'+db.years.map(y=>`<option>${y}</option>`).join('');fM.value=pm;fY.value=py;const opts=db.machines.map(m=>`<option>${m}</option>`).join('');['jobMachine','payMachine','expMachine','svcMachine'].forEach(id=>{const el=document.getElementById(id),old=el.value;el.innerHTML=opts;if(db.machines.includes(old))el.value=old;});document.getElementById('machineChips').innerHTML=db.machines.map((m,i)=>`<span class="pill ok">${m} ${db.machines.length>1?`<a href="#" onclick="delMachine(${i});return false;" style="color:inherit;text-decoration:none;">×</a>`:''}</span>`).join('');document.getElementById('driverRatesBox').innerHTML=db.machines.map(m=>{const dr=db.driverRates[m]||{acre:10000,hour:12000};return`<div class="grid2" style="margin-bottom:8px;"><div><span class="stat-label">${m} — ၁ ဧက</span><input type="number" value="${dr.acre}" onchange="setDriverRate('${encodeURIComponent(m)}','acre',this.value)"></div><div><span class="stat-label">${m} — ၁ နာရီ</span><input type="number" value="${dr.hour}" onchange="setDriverRate('${encodeURIComponent(m)}','hour',this.value)"></div></div>`;}).join('');}
+function setDriverRate(encM,field,val){const m=decodeURIComponent(encM);if(!db.driverRates[m])db.driverRates[m]={acre:10000,hour:12000};db.driverRates[m][field]=parseFloat(val)||0;save();renderDriverSettlement();}
+function renderAll(){renderSelects();const mF=document.getElementById('filterMachine').value,{jobs,payouts,expenses}=getFiltered(),paid=jobs.reduce((s,j)=>s+j.paid,0),due=jobs.reduce((s,j)=>s+Math.max(0,j.total-j.paid),0),exp=expenses.reduce((s,e)=>s+e.amount,0),pay=payouts.reduce((s,p)=>s+p.amount,0),profit=paid-exp-pay;document.getElementById('sumPaid').textContent=fmt(paid);document.getElementById('sumExp').textContent=fmt(exp);document.getElementById('sumPayout').textContent=fmt(pay);const pEl=document.getElementById('sumProfit');pEl.textContent=fmt(profit);pEl.className='stat-val '+(profit>=0?'pos':'neg');document.getElementById('sumDue').textContent=fmt(due);document.getElementById('homeAlarms').innerHTML=getAlarms(mF).map(a=>`<div class="alarm-box ${a.level}"><div class="row"><strong>${a.level==='due'?'🚨 ကျော်ပြီ':'⚠️ နီးကပ်ပြီ'} — ${a.machine}</strong><span class="pill ${a.level}">${a.part}</span></div><div class="stat-label">လက်ရှိ ${a.cur} hr • နောက်လဲရမည့် ${a.nextDue} hr</div></div>`).join('');renderRecords();renderCustomers();renderDriverSettlement();renderService();}
+function renderRecords(){const{jobs,payouts,expenses}=getFiltered(),box=document.getElementById('recordsList');if(recTab==='jobs'){box.innerHTML=jobs.map(j=>{const due=Math.max(0,j.total-j.paid),logs=(j.payments||[]).map(p=>`${p.date}: ${fmt(p.amount)}`).join(' • ');return`<div class="card"><div class="row"><strong>${j.customer}</strong><span class="pill ${due>0?'due':'ok'}">${due>0?'ကျန် '+fmt(due):'ရှင်းပြီး'}</span></div><div class="stat-label" style="margin-top:4px;">${j.machine} • ${j.qty} ${j.unit==='acre'?'ဧက':'နာရီ'} • ကျသင့် ${fmt(j.total)} • ပေးပြီး ${fmt(j.paid)} • ${j.date}</div>${logs?`<div class="pay-log">ငွေသွင်း: ${logs}</div>`:''}${j.photo?`<img class="thumb" src="${j.photo}">`:''}<div class="row" style="margin-top:8px;"><span class="stat-label">${j.note||''}</span><div class="row">${due>0?`<button class="btn sm" onclick="payJob(${j.id})">ငွေထပ်သွင်း</button>`:''}<button class="btn sm danger" onclick="delItem('jobs',${j.id})">ဖျက်</button></div></div></div>`;}).join('')||'<div class="card stat-label">မှတ်တမ်း မရှိပါ</div>'; }else if(recTab==='payouts'){box.innerHTML=payouts.map(p=>`<div class="card"><div class="row"><strong>${p.driver}</strong><strong class="neg">- ${fmt(p.amount)}</strong></div><div class="stat-label">${p.machine} • ${p.date} • ${p.note||''}</div><div style="text-align:right;margin-top:6px;"><button class="btn sm danger" onclick="delItem('payouts',${p.id})">ဖျက်</button></div></div>`).join('')||'<div class="card stat-label">ထုတ်ငွေ မရှိပါ</div>'; }else{box.innerHTML=expenses.map(e=>`<div class="card"><div class="row"><strong>${e.type}</strong><strong class="neg">- ${fmt(e.amount)}</strong></div><div class="stat-label">${e.machine} • ${e.date} • ${e.note||''}</div><div style="text-align:right;margin-top:6px;"><button class="btn sm danger" onclick="delItem('expenses',${e.id})">ဖျက်</button></div></div>`).join('')||'<div class="card stat-label">စရိတ် မရှိပါ</div>';}}
+function payJob(id){const j=db.jobs.find(x=>x.id===id);if(!j)return;const due=Math.max(0,j.total-j.paid),amt=parseFloat(prompt(`${j.customer} လက်ကျန် ${fmt(due)} — ထပ်သွင်းငွေ:`))||0;if(amt<=0)return;const d=prompt('ရက်စွဲ (YYYY-MM-DD):',new Date().toISOString().slice(0,10))||new Date().toISOString().slice(0,10),act=Math.min(due,amt);j.paid+=act;j.payments=j.payments||[];j.payments.push({date:d,amount:act});save();renderAll();}
+function renderCustomers(){const q=(document.getElementById('custSearch').value||'').trim().toLowerCase(),{jobs}=getFiltered(),map={};jobs.forEach(j=>{if(!map[j.customer])map[j.customer]={name:j.customer,acres:0,hours:0,total:0,paid:0,photos:[],logs:[]};if(j.unit==='acre')map[j.customer].acres+=j.qty;else map[j.customer].hours+=j.qty;map[j.customer].total+=j.total;map[j.customer].paid+=j.paid;if(j.photo)map[j.customer].photos.push(j.photo);(j.payments||[]).forEach(p=>map[j.customer].logs.push(`${p.date}: ${fmt(p.amount)}`));});const list=Object.values(map).filter(c=>c.name.toLowerCase().includes(q));document.getElementById('customersList').innerHTML=list.map(c=>{const due=Math.max(0,c.total-c.paid);return`<div class="card"><div class="row"><strong>${c.name}</strong><span class="pill ${due>0?'due':'ok'}">${due>0?'ကျန် '+fmt(due):'ရှင်းပြီး'}</span></div><div class="stat-label" style="margin-top:4px;">ဧက: <strong>${c.acres.toFixed(2)}</strong> • နာရီ: <strong>${c.hours.toFixed(2)}</strong> • ကျသင့်: <strong>${fmt(c.total)}</strong> • ပေးပြီး: <strong>${fmt(c.paid)}</strong></div>${c.logs.length?`<div class="pay-log">ငွေသွင်း: ${c.logs.join(' • ')}</div>`:''}${c.photos.map(p=>`<img class="thumb" src="${p}">`).join('')}</div>`;}).join('')||'<div class="card stat-label">ကိုက်ညီတဲ့ ဖောက်သည် မရှိပါ</div>'; }
+function renderDriverSettlement(){const{jobs,payouts}=getFiltered(),machines=[...new Set([...jobs.map(j=>j.machine),...payouts.map(p=>p.machine)])];document.getElementById('driverSettlementList').innerHTML=machines.map(m=>{const mJ=jobs.filter(j=>j.machine===m),acres=mJ.filter(j=>j.unit==='acre').reduce((s,j)=>s+j.qty,0),hours=mJ.filter(j=>j.unit==='hour').reduce((s,j)=>s+j.qty,0),dr=db.driverRates[m]||{acre:10000,hour:12000},earned=acres*dr.acre+hours*dr.hour,paidOut=payouts.filter(p=>p.machine===m).reduce((s,p)=>s+p.amount,0),bal=earned-paidOut;return`<div class="card"><div class="row"><strong>${m}</strong><span class="pill ${bal>0?'warn':'ok'}">${bal>0?'ထပ်ပေးရန် '+fmt(bal):'ရှင်းပြီး'}</span></div><div class="stat-label" style="margin-top:6px;">ဧက: <strong>${acres.toFixed(2)}</strong> • နာရီ: <strong>${hours.toFixed(2)}</strong> • ရသင့်: <strong>${fmt(earned)}</strong> • ထုတ်ပြီး: <strong>${fmt(paidOut)}</strong> • ကျန်: <strong class="${bal>0?'neg':'pos'}">${fmt(bal)}</strong></div></div>`;}).join('')||'<div class="card stat-label">ဖြတ်ရှင်းစရာ မရှိသေးပါ</div>'; }
+function renderService(){const m=document.getElementById('svcMachine').value;document.getElementById('curHoursInput').value=db.machineHours[m]||0;const cur=Number(db.machineHours[m]||0),rows=db.services.filter(s=>s.machine===m);document.getElementById('serviceList').innerHTML=rows.map(s=>{const nextDue=Number(s.atHr)+Number(s.interval),left=nextDue-cur,cls=left<=0?'due':(left<=Number(s.warnBefore||25)?'warn':'ok');return`<div class="card"><div class="row"><strong>${s.part}</strong><span class="pill ${cls}">${left<=0?'ကျော်ပြီ':left.toFixed(1)+' hr ကျန်'}</span></div><div class="stat-label">လဲစဉ် ${s.atHr} hr • Interval ${s.interval} hr • နောက် ${nextDue} hr</div><div style="text-align:right;margin-top:6px;"><button class="btn sm danger" onclick="delItem('services',${s.id})">ဖျက်</button></div></div>`;}).join('')||'<div class="card stat-label">Service မှတ်တမ်း မရှိပါ</div>'; }
+function updateMachineHours(){const m=document.getElementById('svcMachine').value;db.machineHours[m]=parseFloat(document.getElementById('curHoursInput').value)||0;save();renderAll();}
+function addServiceLog(){const m=document.getElementById('svcMachine').value,part=document.getElementById('svcPart').value.trim(),atHr=parseFloat(document.getElementById('svcAtHr').value),interval=parseFloat(document.getElementById('svcInterval').value),warnBefore=parseFloat(document.getElementById('svcWarnBefore').value)||25;if(!part||isNaN(atHr)||isNaN(interval))return alert('ပစ္စည်းနာမည်၊ နာရီနဲ့ Interval ထည့်ပါ');db.services.unshift({id:Date.now(),machine:m,part,atHr,interval,warnBefore,date:document.getElementById('svcDate').value});if((db.machineHours[m]||0)<atHr)db.machineHours[m]=atHr;save();document.getElementById('svcPart').value='';renderAll();}
+function delItem(c,id){if(!confirm('ဖျက်မှာ သေချာလား?'))return;db[c]=db[c].filter(x=>x.id!==id);save();renderAll();}
+function addMachine(){const v=document.getElementById('newMachine').value.trim();if(!v||db.machines.includes(v))return;db.machines.push(v);db.machineHours[v]=0;db.driverRates[v]={acre:10000,hour:12000};document.getElementById('newMachine').value='';save();renderAll();}
+function delMachine(i){db.machines.splice(i,1);save();renderAll();}
+function saveRates(){db.rates['7pan']=parseFloat(document.getElementById('r7pan').value)||0;db.rates.rota=parseFloat(document.getElementById('rRota').value)||0;db.rates['18pan']=parseFloat(document.getElementById('r18pan').value)||0;db.rates.harvest=parseFloat(document.getElementById('rHarvest').value)||0;save();syncRate();}
+function setDark(d){db.dark=d;document.body.classList.toggle('dark',d);save();}
+function exportBackup(){const b=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`tractor_pwa_${new Date().toISOString().slice(0,10)}.json`;a.click();}
+function importBackup(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{db=JSON.parse(r.result);save();renderAll();alert('Restore ပြီးပါပြီ');}catch(e){alert('JSON ဖိုင်မမှန်ပါ');}};r.readAsText(f);}
+init();
+</script>
+</body>
+</html>
